@@ -307,7 +307,7 @@ end
 local uiParent = (gethui and gethui()) or game:GetService("CoreGui")
 
 local gui = Instance.new("ScreenGui")
-gui.Name = "EzeSkinsGUI"
+gui.Name = "KiraSkinChangerGUI"
 gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
 gui.DisplayOrder = 999999
@@ -339,7 +339,7 @@ Instance.new("UICorner", titleBar).CornerRadius = UDim.new(0, 8)
 local title = Instance.new("TextLabel")
 title.Size = UDim2.new(1, -80, 1, 0)
 title.BackgroundTransparency = 1
-title.Text = "  Eze Skins v" .. VERSION
+title.Text = "  Kira Skin Changer v" .. VERSION
 title.TextColor3 = Color3.fromRGB(255, 255, 255)
 title.TextXAlignment = Enum.TextXAlignment.Left
 title.Font = Enum.Font.GothamBold
@@ -374,20 +374,51 @@ closeBtn.ZIndex = 2
 closeBtn.Parent = titleBar
 Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 4)
 
--- OPEN BUTTON
+-- OPEN BUTTON (minimized state) - NOW DRAGGABLE
 local openBtn = Instance.new("TextButton")
 openBtn.Name = "OpenBtn"
 openBtn.Size = UDim2.fromOffset(90, 30)
 openBtn.Position = UDim2.new(0, 10, 0, 10)
 openBtn.BackgroundColor3 = Color3.fromRGB(35, 35, 42)
 openBtn.BorderSizePixel = 0
-openBtn.Text = "Eze Skins"
+openBtn.Text = "Kira Skins"
 openBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
 openBtn.Font = Enum.Font.GothamBold
 openBtn.TextSize = 12
 openBtn.Visible = false
+openBtn.Active = true
 openBtn.Parent = gui
 Instance.new("UICorner", openBtn).CornerRadius = UDim.new(0, 6)
+
+-- Make openBtn draggable
+local dragging = false
+local dragStart = nil
+local startPos = nil
+
+openBtn.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = true
+		dragStart = input.Position
+		startPos = openBtn.Position
+		input.Changed:Connect(function()
+			if input.UserInputState == Enum.UserInputState.End then
+				dragging = false
+			end
+		end)
+	end
+end)
+
+openBtn.InputChanged:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+		if dragging then
+			local delta = input.Position - dragStart
+			openBtn.Position = UDim2.new(
+				startPos.X.Scale, startPos.X.Offset + delta.X,
+				startPos.Y.Scale, startPos.Y.Offset + delta.Y
+			)
+		end
+	end
+end)
 
 local function setOpen(open)
 	frame.Visible = open
@@ -395,7 +426,11 @@ local function setOpen(open)
 end
 
 minBtn.MouseButton1Click:Connect(function() setOpen(false) end)
-openBtn.MouseButton1Click:Connect(function() setOpen(true) end)
+openBtn.MouseButton1Click:Connect(function() 
+	if not dragging then
+		setOpen(true) 
+	end
+end)
 closeBtn.MouseButton1Click:Connect(function()
 	if S.Unload then pcall(S.Unload) else gui:Destroy() end
 end)
